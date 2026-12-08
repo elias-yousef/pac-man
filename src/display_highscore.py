@@ -1,63 +1,90 @@
 import pygame
-import sys
 from backgrounds import Backgrounds
 
 
-def display_highscores(screen, scores):
+class HighscoresScreen:
 
-    # Fonts
-    title_font = pygame.font.SysFont("monospace", 34, bold=True)
-    text_font = pygame.font.SysFont("monospace", 17)
-    score_font = pygame.font.SysFont("monospace", 17, bold=True)
-    hint_font = pygame.font.SysFont("monospace", 12)
-    rank_font = pygame.font.SysFont("monospace", 18, bold=True)
+    def __init__(self, scores):
 
-    # Temporary theme colors
-    PURPLE = (153, 102, 204)
-    DARK_PURPLE = (76, 54, 91)
-    TEXT = (70, 50, 75)
-    WHITE = (255, 255, 255)
-    SHADOW = (45, 30, 55)
-    HIGHLIGHT = (220, 195, 240)
+        self.scores = scores
 
-    GOLD = (240, 195, 70)
-    SILVER = (185, 195, 210)
-    BRONZE = (195, 130, 85)
+        # Fonts
+        self.title_font = pygame.font.SysFont(
+            "monospace", 34, bold=True
+        )
+        self.text_font = pygame.font.SysFont(
+            "monospace", 17
+        )
+        self.score_font = pygame.font.SysFont(
+            "monospace", 17, bold=True
+        )
+        self.hint_font = pygame.font.SysFont(
+            "monospace", 12
+        )
+        self.rank_font = pygame.font.SysFont(
+            "monospace", 18, bold=True
+        )
 
-    clock = pygame.time.Clock()
-    waiting = True
+        # Colors - unchanged
+        self.PURPLE = (153, 102, 204)
+        self.DARK_PURPLE = (76, 54, 91)
+        self.TEXT = (70, 50, 75)
+        self.WHITE = (255, 255, 255)
+        self.SHADOW = (45, 30, 55)
+        self.HIGHLIGHT = (220, 195, 240)
 
-    backgrounds = Backgrounds(screen.get_size())
+        self.GOLD = (240, 195, 70)
+        self.SILVER = (185, 195, 210)
+        self.BRONZE = (195, 130, 85)
 
-    while waiting:
+        self.backgrounds = None
+        self.back_button = None
+        self.screen_size = None
+
+    def handle_event(self, event, screen):
 
         width, height = screen.get_size()
 
-        # Back button
-        back_button = pygame.Rect(
+        self.back_button = pygame.Rect(
             width // 2 - 85,
             height - 65,
             170,
             42
         )
 
-        for event in pygame.event.get():
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_ESCAPE:
+                return "menu"
 
-            if event.type == pygame.QUIT:
-                pygame.quit()
-                sys.exit()
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            if (
+                event.button == 1
+                and self.back_button.collidepoint(event.pos)
+            ):
+                return "menu"
 
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_ESCAPE:
-                    waiting = False
+        return None
 
-            if event.type == pygame.MOUSEBUTTONDOWN:
-                if event.button == 1:
-                    if back_button.collidepoint(event.pos):
-                        waiting = False
+    def draw(self, screen):
+
+        width, height = screen.get_size()
+
+        # Reload background if window size changes
+        if self.screen_size != screen.get_size():
+
+            self.backgrounds = Backgrounds(screen.get_size())
+            self.screen_size = screen.get_size()
+
+        # Back button
+        self.back_button = pygame.Rect(
+            width // 2 - 85,
+            height - 65,
+            170,
+            42
+        )
 
         # Background
-        backgrounds.draw(screen, "highscores")
+        self.backgrounds.draw(screen, "highscores")
 
         # Main panel
         panel_width = min(520, width - 40)
@@ -73,21 +100,21 @@ def display_highscores(screen, scores):
         # Pixel shadow
         pygame.draw.rect(
             screen,
-            SHADOW,
+            self.SHADOW,
             panel.move(7, 7)
         )
 
         # Panel body
         pygame.draw.rect(
             screen,
-            DARK_PURPLE,
+            self.DARK_PURPLE,
             panel
         )
 
         # Pixel border
         pygame.draw.rect(
             screen,
-            HIGHLIGHT,
+            self.HIGHLIGHT,
             panel,
             3
         )
@@ -96,55 +123,40 @@ def display_highscores(screen, scores):
 
         pygame.draw.rect(
             screen,
-            PURPLE,
+            self.PURPLE,
             inner_panel,
             2
         )
 
         # Title
-        title = title_font.render(
+        title = self.title_font.render(
             "HIGH SCORES",
             False,
-            WHITE
+            self.WHITE
         )
 
         screen.blit(
             title,
-            title.get_rect(
-                center=(width // 2, 55)
-            )
+            title.get_rect(center=(width // 2, 55))
         )
 
         # Column headings
         heading_y = panel.top + 22
 
-        rank_heading = hint_font.render(
-            "RANK",
-            False,
-            HIGHLIGHT
+        rank_heading = self.hint_font.render(
+            "RANK", False, self.HIGHLIGHT
         )
 
-        name_heading = hint_font.render(
-            "PLAYER",
-            False,
-            HIGHLIGHT
+        name_heading = self.hint_font.render(
+            "PLAYER", False, self.HIGHLIGHT
         )
 
-        score_heading = hint_font.render(
-            "SCORE",
-            False,
-            HIGHLIGHT
+        score_heading = self.hint_font.render(
+            "SCORE", False, self.HIGHLIGHT
         )
 
-        screen.blit(
-            rank_heading,
-            (panel.left + 22, heading_y)
-        )
-
-        screen.blit(
-            name_heading,
-            (panel.left + 100, heading_y)
-        )
+        screen.blit(rank_heading, (panel.left + 22, heading_y))
+        screen.blit(name_heading, (panel.left + 100, heading_y))
 
         screen.blit(
             score_heading,
@@ -154,12 +166,10 @@ def display_highscores(screen, scores):
         )
 
         # No scores
-        if not scores:
+        if not self.scores:
 
-            message = text_font.render(
-                "NO SCORES YET!",
-                False,
-                WHITE
+            message = self.text_font.render(
+                "NO SCORES YET!", False, self.WHITE
             )
 
             screen.blit(
@@ -167,10 +177,10 @@ def display_highscores(screen, scores):
                 message.get_rect(center=panel.center)
             )
 
-            sub_message = hint_font.render(
+            sub_message = self.hint_font.render(
                 "START PLAYING TO ENTER THE RANKING",
                 False,
-                HIGHLIGHT
+                self.HIGHLIGHT
             )
 
             screen.blit(
@@ -191,10 +201,11 @@ def display_highscores(screen, scores):
 
             max_rows = max(
                 0,
-                (available_height + row_gap) // (row_height + row_gap)
+                (available_height + row_gap)
+                // (row_height + row_gap)
             )
 
-            for index, entry in enumerate(scores[:max_rows]):
+            for index, entry in enumerate(self.scores[:max_rows]):
 
                 y = start_y + index * (row_height + row_gap)
 
@@ -205,37 +216,32 @@ def display_highscores(screen, scores):
                     row_height
                 )
 
-                # Row background
                 row_color = (
-                    PURPLE if index % 2 == 0
-                    else DARK_PURPLE
+                    self.PURPLE if index % 2 == 0
+                    else self.DARK_PURPLE
                 )
+
+                pygame.draw.rect(screen, row_color, row)
 
                 pygame.draw.rect(
                     screen,
-                    row_color,
-                    row
-                )
-
-                pygame.draw.rect(
-                    screen,
-                    HIGHLIGHT,
+                    self.HIGHLIGHT,
                     row,
                     1
                 )
 
                 # Rank colors
                 if index == 0:
-                    rank_color = GOLD
+                    rank_color = self.GOLD
                 elif index == 1:
-                    rank_color = SILVER
+                    rank_color = self.SILVER
                 elif index == 2:
-                    rank_color = BRONZE
+                    rank_color = self.BRONZE
                 else:
-                    rank_color = WHITE
+                    rank_color = self.WHITE
 
                 # Rank
-                rank_text = rank_font.render(
+                rank_text = self.rank_font.render(
                     f"{index + 1:02}",
                     False,
                     rank_color
@@ -249,10 +255,10 @@ def display_highscores(screen, scores):
                 )
 
                 # Player name
-                name_surface = text_font.render(
+                name_surface = self.text_font.render(
                     str(entry["name"]),
                     False,
-                    WHITE
+                    self.WHITE
                 )
 
                 screen.blit(
@@ -263,10 +269,10 @@ def display_highscores(screen, scores):
                 )
 
                 # Score badge
-                score_text = score_font.render(
+                score_text = self.score_font.render(
                     f'{entry["score"]:,}',
                     False,
-                    GOLD if index == 0 else WHITE
+                    self.GOLD if index == 0 else self.WHITE
                 )
 
                 badge_width = score_text.get_width() + 16
@@ -280,74 +286,67 @@ def display_highscores(screen, scores):
 
                 pygame.draw.rect(
                     screen,
-                    DARK_PURPLE,
+                    self.DARK_PURPLE,
                     badge
                 )
 
                 pygame.draw.rect(
                     screen,
-                    HIGHLIGHT,
+                    self.HIGHLIGHT,
                     badge,
                     1
                 )
 
                 screen.blit(
                     score_text,
-                    score_text.get_rect(
-                        center=badge.center
-                    )
+                    score_text.get_rect(center=badge.center)
                 )
 
         # Back button
         mouse = pygame.mouse.get_pos()
 
-        hovered = back_button.collidepoint(mouse)
+        hovered = self.back_button.collidepoint(mouse)
 
         button_color = (
             (190, 145, 220) if hovered
-            else PURPLE
+            else self.PURPLE
         )
 
-        # Shadow
         pygame.draw.rect(
             screen,
-            SHADOW,
-            back_button.move(4, 4)
+            self.SHADOW,
+            self.back_button.move(4, 4)
         )
 
-        # Body
         pygame.draw.rect(
             screen,
             button_color,
-            back_button
+            self.back_button
         )
 
-        # Border
         pygame.draw.rect(
             screen,
-            HIGHLIGHT,
-            back_button,
+            self.HIGHLIGHT,
+            self.back_button,
             3
         )
 
-        back_text = text_font.render(
+        back_text = self.text_font.render(
             "BACK",
             False,
-            WHITE
+            self.WHITE
         )
 
         screen.blit(
             back_text,
-            back_text.get_rect(
-                center=back_button.center
-            )
+            back_text.get_rect(center=self.back_button.center)
         )
 
         # Hint
-        hint = hint_font.render(
+        hint = self.hint_font.render(
             "PRESS ESC OR CLICK BACK TO RETURN",
             False,
-            WHITE
+            self.WHITE
         )
 
         screen.blit(
@@ -356,271 +355,3 @@ def display_highscores(screen, scores):
                 center=(width // 2, height - 12)
             )
         )
-
-        pygame.display.flip()
-        clock.tick(60)
-"""import json
-import pygame
-import sys
-
-def display_highscores(screen, scores):
-    title_font = pygame.font.SysFont("Corbel", 44, bold=True)
-    text_font = pygame.font.SysFont("Corbel", 25)
-    score_font = pygame.font.SysFont("Corbel", 24, bold=True)
-    hint_font = pygame.font.SysFont("Corbel", 18)
-    rank_font = pygame.font.SysFont("Corbel", 22, bold=True)
-
-    BG = (246, 243, 238)
-    PURPLE = (153, 102, 204)
-    DARK_PURPLE = (76, 54, 91)
-    TEXT = (70, 50, 75)
-    MUTED = (140, 127, 148)
-    WHITE = (255, 255, 255)
-    ROW_BG = (255, 252, 248)
-    ROW_ALT = (240, 233, 247)
-    GOLD = (218, 165, 50)
-    SILVER = (150, 160, 175)
-    BRONZE = (190, 120, 75)
-
-    clock = pygame.time.Clock()
-    waiting = True
-
-    while waiting:
-        width, height = screen.get_size()
-
-        back_button = pygame.Rect(
-            width // 2 - 75,
-            height - 65,
-            150,
-            42
-        )
-
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                pygame.quit()
-                sys.exit()
-
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_ESCAPE:
-                    waiting = False
-
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                if back_button.collidepoint(event.pos):
-                    waiting = False
-
-        screen.fill(BG)
-
-
-        title = title_font.render("HIGH SCORES", True, PURPLE)
-        screen.blit(
-            title,
-            title.get_rect(center=(width // 2, 65))
-        )
-
-       
-        pygame.draw.line(
-            screen,
-            PURPLE,
-            (width // 2 - 90, 100),
-            (width // 2 + 90, 100),
-            3
-        )
-
-       
-        panel_width = min(480, width - 40)
-        panel_height = min(440, height - 160)
-
-        panel = pygame.Rect(
-            (width - panel_width) // 2,
-            120,
-            panel_width,
-            panel_height
-        )
-
-        pygame.draw.rect(
-            screen,
-            (225, 216, 236),
-            panel.move(0, 5),
-            border_radius=20
-        )
-
-        pygame.draw.rect(
-            screen,
-            WHITE,
-            panel,
-            border_radius=20
-        )
-
-        pygame.draw.rect(
-            screen,
-            (224, 211, 239),
-            panel,
-            width=2,
-            border_radius=20
-        )
-
-       
-        heading_y = panel.top + 22
-
-        rank_heading = hint_font.render("RANK", True, MUTED)
-        screen.blit(
-            rank_heading,
-            (panel.left + 24, heading_y)
-        )
-
-        score_heading = hint_font.render("SCORE", True, MUTED)
-        screen.blit(
-            score_heading,
-            score_heading.get_rect(
-                midright=(panel.right - 22, heading_y + 10)
-            )
-        )
-
-        if not scores:
-            message = text_font.render(
-                "No scores yet. Start playing!",
-                True,
-                TEXT
-            )
-
-            screen.blit(
-                message,
-                message.get_rect(center=panel.center)
-            )
-
-        else:
-            row_height = 35
-            row_gap = 5
-            start_y = panel.top + 55
-            available_height = panel.bottom - 20 - start_y
-
-            max_rows = max(
-                0,
-                (available_height + row_gap) // (row_height + row_gap)
-            )
-
-            for index, entry in enumerate(scores[:max_rows]):
-                y = start_y + index * (row_height + row_gap)
-
-                row = pygame.Rect(
-                    panel.left + 15,
-                    y,
-                    panel.width - 30,
-                    row_height
-                )
-
-                row_color = ROW_BG if index % 2 == 0 else ROW_ALT
-
-                pygame.draw.rect(
-                    screen,
-                    row_color,
-                    row,
-                    border_radius=10
-                )
-
-              
-                if index == 0:
-                    rank_color = GOLD
-                elif index == 1:
-                    rank_color = SILVER
-                elif index == 2:
-                    rank_color = BRONZE
-                else:
-                    rank_color = MUTED
-
-                rank_text = rank_font.render(
-                    f"{index + 1:02}",
-                    True,
-                    rank_color
-                )
-
-                screen.blit(
-                    rank_text,
-                    rank_text.get_rect(
-                        midleft=(row.left + 12, row.centery)
-                    )
-                )
-
-             
-                name_surface = text_font.render(
-                    str(entry["name"]),
-                    True,
-                    TEXT
-                )
-
-                screen.blit(
-                    name_surface,
-                    name_surface.get_rect(
-                        midleft=(row.left + 65, row.centery)
-                    )
-                )
-
-              
-                score_text = score_font.render(
-                    f'{entry["score"]:,}',
-                    True,
-                    DARK_PURPLE
-                )
-
-                badge_width = score_text.get_width() + 20
-
-                badge = pygame.Rect(
-                    row.right - badge_width - 8,
-                    row.top + 4,
-                    badge_width,
-                    row.height - 8
-                )
-
-                pygame.draw.rect(
-                    screen,
-                    (230, 220, 243),
-                    badge,
-                    border_radius=8
-                )
-
-                screen.blit(
-                    score_text,
-                    score_text.get_rect(center=badge.center)
-                )
-
-       
-        mouse_pos = pygame.mouse.get_pos()
-
-        if back_button.collidepoint(mouse_pos):
-            button_color = (126, 82, 176)
-        else:
-            button_color = PURPLE
-
-        pygame.draw.rect(
-            screen,
-            button_color,
-            back_button,
-            border_radius=14
-        )
-
-        back_text = text_font.render(
-            "BACK",
-            True,
-            WHITE
-        )
-
-        screen.blit(
-            back_text,
-            back_text.get_rect(center=back_button.center)
-        )
-
-     
-        hint = hint_font.render(
-            "Press ESC or click BACK to return",
-            True,
-            MUTED
-        )
-
-        screen.blit(
-            hint,
-            hint.get_rect(center=(width // 2, height - 12))
-        )
-
-        pygame.display.flip()
-        clock.tick(40)
-"""

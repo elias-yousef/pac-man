@@ -1,26 +1,13 @@
 import pygame
-import sys
+#import sys
 from pathlib import Path
-from instruction import display_instructions
-from display_highscore import display_highscores
+#from instruction import display_instructions
+#from display_highscore import display_highscores
 from highscore import HighscoreManager
 from backgrounds import Backgrounds
-from Charcacters import Game
+#from Charcacters import Game
 
-pygame.init()
-
-WIDTH = 800
-HEIGHT = 600
-
-screen = pygame.display.set_mode(
-    (WIDTH, HEIGHT),
-    pygame.RESIZABLE
-)
-
-pygame.display.set_caption("Pac-Man")
-
-# Pixel font
-font = pygame.font.SysFont("monospace", 22, bold=True)
+#font = pygame.font.SysFont("monospace", 22, bold=True)
 
 
 class PixelButton:
@@ -131,299 +118,84 @@ BUTTON_COLORS = {
         "text": (255, 245, 230)
     }
 }
+class MenuScreen:
 
-
-def menu(config):
-
-    global screen, WIDTH, HEIGHT
-
-    score_file = Path(__file__).resolve().parent / "score.json"
-    config_file = Path(__file__).resolve().parent / "config.json"
-
-    manager = HighscoreManager(str(score_file))
-
-    clock = pygame.time.Clock()
-    running = True
-
-    backgrounds = Backgrounds(screen.get_size())
-
-    while running:
-
-        WIDTH, HEIGHT = screen.get_size()
-
-        # Button dimensions and positions
-        button_width = 300
-        button_height = 55
-
-        center_x = WIDTH // 2
-        center_y = HEIGHT // 2
-
-        startgame = PixelButton(
-            "START GAME",
-            (center_x - 150, center_y - 110, button_width, button_height),
-            BUTTON_COLORS["play"],
-            font
+    def __init__(self):
+        self.font = pygame.font.SysFont(
+            "monospace", 22, bold=True
         )
 
-        hscore = PixelButton(
-            "HIGH SCORES",
-            (center_x - 150, center_y - 40, button_width, button_height),
-            BUTTON_COLORS["score"],
-            font
-        )
+        score_file = Path(__file__).resolve().parent / "score.json"
 
-        inst = PixelButton(
-            "INSTRUCTIONS",
-            (center_x - 150, center_y + 30, button_width, button_height),
-            BUTTON_COLORS["inst"],
-            font
-        )
+        self.manager = HighscoreManager(str(score_file))
+        self.backgrounds = None
 
-        ext = PixelButton(
-            "EXIT",
-            (center_x - 150, center_y + 100, button_width, button_height),
-            BUTTON_COLORS["quit"],
-            font
-        )
+        self.buttons = []
 
-        for event in pygame.event.get():
-
-            if event.type == pygame.QUIT:
-                running = False
-
-            elif event.type == pygame.VIDEORESIZE:
-                backgrounds = Backgrounds(screen.get_size())
-                WIDTH, HEIGHT = screen.get_size()
-                WIDTH, HEIGHT = event.size
-
-                screen = pygame.display.set_mode(
-                    (WIDTH, HEIGHT),
-                    pygame.RESIZABLE
-                )
-
-                backgrounds = Backgrounds((WIDTH, HEIGHT))
-            elif startgame.is_clicked(event):
-                game = Game(config=config)
-                result = game.run()
-
-                screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.RESIZABLE)
-                backgrounds = Backgrounds(screen.get_size())
-
-                if result == "quit":
-                    running = False
-    
-            elif hscore.is_clicked(event):
-
-                manager.load_scores()
-                scores = manager.get_scores()
-
-                display_highscores(screen, scores)
-
-            elif inst.is_clicked(event):
-
-                display_instructions(screen)
-
-            elif ext.is_clicked(event):
-
-                running = False
-
-        # Draw background
-        backgrounds.draw(screen, "menu")
-
-        # Draw buttons
-        startgame.draw(screen)
-        hscore.draw(screen)
-        inst.draw(screen)
-        ext.draw(screen)
-
-        pygame.display.flip()
-        clock.tick(60)
-
-    pygame.quit()
-    sys.exit(0)
-
-
-if __name__ == "__main__":
-    import json
-    config_file = Path(__file__).resolve().parent / "config.json"
-    with open(config_file) as f:
-        config = json.load(f)
-    menu(config)
-
-
-"""
-    import pygame
-import sys
-from pathlib import Path
-from instruction import display_instructions
-from display_highscore import display_highscores
-from highscore import HighscoreManager
-from backgrounds import backgrounds
-
-pygame.init()
-
-#Bg
-BG = (246, 243, 238)
-
-#buttons colors
-PLAY = (255, 182, 193)
-SCORE = (196, 164, 232)
-INST = (176, 196, 222)
-QUIT = (180, 220, 190)
-
-#hovercolors
-PLAY_HOVER = (255, 105, 180)
-SCORE_HOVER = (153, 102, 204)
-INST_HOVER = (100, 149, 237)
-QUIT_HOVER = (100, 180, 130)
-
-TEXT = (70, 50, 75)
-WHITE = (255, 255, 255)
-
-
-width = 800
-height = 600
-
-screen = pygame.display.set_mode(
-    (width, height),
-    pygame.RESIZABLE
-)
-
-pygame.display.set_caption("Pac-Man")
-font = pygame.font.SysFont("Corbel", 26, bold=True)
-
-
-def menu():
-    # are we allowed to use global?????
-    global screen, width, height
-
-   
-    score_file = Path(__file__).resolve().parent / "hs.json"
-    manager = HighscoreManager(str(score_file))
-
-    clock = pygame.time.Clock()
-    running = True
-
-    while running:
+    def create_buttons(self, screen):
 
         width, height = screen.get_size()
 
-        startgame = pygame.Rect(0, 0, 300, 50)
-        hscore = pygame.Rect(0, 0, 300, 50)
-        inst = pygame.Rect(0, 0, 300, 50)
-        ext = pygame.Rect(0, 0, 300, 50)
+        center_x = width // 2
+        center_y = height // 2
 
-        startgame.center = (width // 2, height // 2 - 105)
-        hscore.center = (width // 2, height // 2 - 35)
-        inst.center = (width // 2, height // 2 + 35)
-        ext.center = (width // 2, height // 2 + 106)
+        button_width = 300
+        button_height = 55
 
-        mouse = pygame.mouse.get_pos()
+        self.buttons = [
+            PixelButton(
+                "START GAME",
+                (center_x - 150, center_y - 110,
+                 button_width, button_height),
+                BUTTON_COLORS["play"],
+                self.font
+            ),
 
-        for event in pygame.event.get():
+            PixelButton(
+                "HIGH SCORES",
+                (center_x - 150, center_y - 40,
+                 button_width, button_height),
+                BUTTON_COLORS["score"],
+                self.font
+            ),
 
-            if event.type == pygame.QUIT:
-                running = False
+            PixelButton(
+                "INSTRUCTIONS",
+                (center_x - 150, center_y + 30,
+                 button_width, button_height),
+                BUTTON_COLORS["inst"],
+                self.font
+            ),
 
-            elif event.type == pygame.VIDEORESIZE:
-                width, height = event.size
+            PixelButton(
+                "EXIT",
+                (center_x - 150, center_y + 100,
+                 button_width, button_height),
+                BUTTON_COLORS["quit"],
+                self.font
+            )
+        ]
 
-                screen = pygame.display.set_mode(
-                    (width, height),
-                    pygame.RESIZABLE
-                )
+    def handle_event(self, event):
 
-            elif event.type == pygame.MOUSEBUTTONDOWN:
-                if event.button == 1:
+        for button, state in zip(
+            self.buttons,
+            ["game", "highscores", "instructions", "quit"]
+        ):
+            if button.is_clicked(event):
+                return state
 
-                    # Start Game
-                    if startgame.collidepoint(event.pos):
-                        from pac_man import main as run_game
-                        config_file = Path(__file__).resolve().parent / "config.json"
-                        result = run_game(str(config_file))
+        return None
 
-                        if result == "quit":
-                            running = False
+    def draw(self, screen):
 
-                    
-                    elif hscore.collidepoint(event.pos):
-                        manager.load_scores()
-                        scores = manager.get_scores()
+        if self.backgrounds is None:
+            self.backgrounds = Backgrounds(screen.get_size())
 
-                        display_highscores(screen, scores)
+        self.create_buttons(screen)
 
-                    # Show Instructions
-                    elif inst.collidepoint(event.pos):
-                        display_instructions(screen)
+        self.backgrounds.draw(screen, "menu")
 
-                    
-                    elif ext.collidepoint(event.pos):
-                        running = False
+        for button in self.buttons:
+            button.draw(screen)
 
-        #here to draw the menu
-        screen.fill(BG)
-
-        pygame.draw.rect(
-            screen,
-            PLAY_HOVER if startgame.collidepoint(mouse) else PLAY,
-            startgame
-        )
-
-        pygame.draw.rect(
-            screen,
-            SCORE_HOVER if hscore.collidepoint(mouse) else SCORE,
-            hscore
-        )
-
-        pygame.draw.rect(
-            screen,
-            INST_HOVER if inst.collidepoint(mouse) else INST,
-            inst
-        )
-
-        pygame.draw.rect(
-            screen,
-            QUIT_HOVER if ext.collidepoint(mouse) else QUIT,
-            ext
-        )
-
-        #the button text
-        s_text = font.render("START GAME", True, WHITE)
-        h_text = font.render("SHOW HIGHSCORE", True, WHITE)
-        in_text = font.render("INSTRUCTIONS", True, WHITE)
-        ex_text = font.render("EXIT", True, WHITE)
-
-        screen.blit(
-            s_text,
-            s_text.get_rect(center=startgame.center)
-        )
-
-        screen.blit(
-            h_text,
-            h_text.get_rect(center=hscore.center)
-        )
-
-        screen.blit(
-            in_text,
-            in_text.get_rect(center=inst.center)
-        )
-
-        screen.blit(
-            ex_text,
-            ex_text.get_rect(center=ext.center)
-        )
-
-        pygame.display.flip()
-        clock.tick(60)
-
-    pygame.quit()
-    sys.exit(0)
-
-
-if __name__ == "__main__":
-    menu()
-
-
-
-
-"""

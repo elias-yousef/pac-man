@@ -41,8 +41,10 @@ class Backgrounds:
 
     def draw(self, screen, name):
         image = self.images[name]
+        scaled_image = pygame.transform.scale(
+            image,
+            screen.get_size()
+        )
 
-        screen_size = screen.get_size()
-
-        scaled_image = image
-        screen.blit(self.images[name], (0, 0))
+        screen.blit(scaled_image, (0, 0))
+        

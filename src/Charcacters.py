@@ -1,12 +1,10 @@
 import random
 from pathlib import Path
-from screen import game_over_screen, victory_screen
 import pygame
 from backgrounds import load_sprite
 from highscore import HighscoreManager
 from hud import HUD
 from mazegenerator import MazeGenerator
-from pause import pause
 
 BASE_DIR = Path(__file__).resolve().parent.parent / "images"
 
@@ -178,6 +176,7 @@ class Game:
     def __init__(self, config: dict) -> None:
         self.config = config
         self.running = True
+        self.invulnerable_until = 0
         self.lives = config["lives"]
         self.pacgum_points = config["points_per_pacgum"]
         self.level_max_time = config["level_max_time"]
@@ -195,13 +194,9 @@ class Game:
         self.GAME_WIDTH = self.TILE_SIZE * self.row_size
         self.GAME_HEIGHT = self.TILE_SIZE * self.col_size
 
-        # window = HUD strip on top + board below
-        self.window = pygame.display.set_mode(
-            (self.GAME_WIDTH, self.GAME_HEIGHT + self.HUD_HEIGHT))
-        pygame.display.set_caption("Pac-Man")
-        # everything in the maze is drawn on this surface in maze coordinates
+        # The App owns the display window.
+        # Game only creates its internal board.
         self.board = pygame.Surface((self.GAME_WIDTH, self.GAME_HEIGHT))
-
         self.maze_arr = MazeGenerator(
             (self.row_size, self.col_size), seed=self.seed).maze
         self.pacman = Pacman(
@@ -267,14 +262,26 @@ class Game:
                 self.won = True
 
     def check_ghost_collisions(self) -> None:
+        if self.pacman.lives <= 0:
+            return
+
+        now = pygame.time.get_ticks()
+
+        # Prevent repeated collisions for 1.5 seconds
+        if now < self.invulnerable_until:
+            return
+
         for ghost in self.ghosts:
             dx = self.pacman.PLAYER_X - ghost.pixel_x
             dy = self.pacman.PLAYER_Y - ghost.pixel_y
+
             if (dx ** 2 + dy ** 2) ** 0.5 < self.TILE_SIZE // 2:
                 self.pacman.lives -= 1
-                self.reset_positions()
-                return
 
+                self.reset_positions()
+
+                self.invulnerable_until = now + 1500
+                return
     def update(self) -> None:
         elapsed = (pygame.time.get_ticks() - self.start_time) // 1000
         self.remaining_time = max(0, self.level_max_time - elapsed)
@@ -300,8 +307,8 @@ class Game:
         for pos in [(6, 6), (w - 38, 6), (6, h - 38), (w - 38, h - 38)]:
             self.board.blit(self.supergum_image, pos)
 
-    def draw_game(self) -> None:
-        self.window.fill((0, 0, 0))
+    def draw_game(self, screen) -> None:
+        screen.fill((0, 0, 0))
         self.board.fill((0, 0, 0))
         self.draw_maze()
         self.draw_gums()
@@ -309,43 +316,13 @@ class Game:
         for ghost in self.ghosts:
             ghost.draw_ghost(self.board)
 
-        self.window.blit(self.board, (0, self.HUD_HEIGHT))
+        screen.blit(self.board, (0, self.HUD_HEIGHT))
         self.hud.draw(
-            self.window,
+            screen,
             score=self.score,
             lives=self.pacman.lives,
             level=self.level,
             remaining_time=self.remaining_time,
         )
-
-    # ---------- main loop ----------
-    def run(self) -> str:
-        while self.running:
-            for event in pygame.event.get():
-                if event.type == pygame.QUIT:
-                    return "quit"
-
-                if event.type == pygame.KEYDOWN:
-                    if event.key == pygame.K_ESCAPE:
-                        self.draw_game()
-                        pygame.display.flip()
-                        paused_at = pygame.time.get_ticks()
-                        action = pause(self.window)
-                        # don't let paused time count against the player
-                        self.start_time += pygame.time.get_ticks() - paused_at
-                        if action == "menu":
-                            return "menu"
-                    else:
-                        self.pacman.next_direction = event.key
-
-            self.update()
-            self.draw_game()
-            pygame.display.flip()
-            if self.pacman.lives <= 0 or self.remaining_time <= 0:
-                return game_over_screen(self.window, self.score, self.highscores)
-
-            if self.won:
-                return victory_screen(self.window, self.score, self.highscores)
-            self.clock.tick(60)
 
 
