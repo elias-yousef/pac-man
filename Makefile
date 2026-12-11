@@ -1,5 +1,5 @@
 PYTHON = uv run python
-MAIN_SCRIPT = src/pac-man.py
+MAIN_SCRIPT = src/pac_man.py
 CONFIG_FILE = config.json
 
 all: install lint run
