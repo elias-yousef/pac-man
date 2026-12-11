@@ -5,11 +5,10 @@ from pathlib import Path
 from parser import ConfigError, parser
 from menu import MenuScreen
 from instruction import InstructionsScreen
-from Charcacters import Game
+from Characters import Game
 from screen import EndScreen
 from pause import pause
 class App:
-
     def __init__(self, config):
 
         self.config = config

@@ -324,5 +324,3 @@ class Game:
             level=self.level,
             remaining_time=self.remaining_time,
         )
-
-
