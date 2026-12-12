@@ -94,8 +94,8 @@ def validate_levels(config: dict[str, Any]) -> dict[str, Any]:
         or isinstance(w, bool)
         or not isinstance(h, int)
         or isinstance(h, bool)
-        or w <= 0
-        or h <= 0
+        or w != 15
+        or h != 15
     ):
         print("Invalid width or height in level! Using default level value!")
         config["levels"] = DEFAULT_CONFIG["levels"]
