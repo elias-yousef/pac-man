@@ -9,7 +9,7 @@ class ConfigError(Exception):
 
 DEFAULT_CONFIG = {
     "highscore_file": "highscores.json",
-    "levels": {"width": 20, "height": 15},
+    "levels": {"width": 15, "height": 15},
     "lives": 3,
     "pacgum": 42,
     "points_per_pacgum": 10,
@@ -113,7 +113,6 @@ def parser(file_path: str) -> dict[str, Any]:
                 line for line in lines 
                 if line.strip() and not line.strip().startswith(("#", "//"))
             ]
-
             content = "\n".join(clean_lines)
             config = json.loads(content)
 

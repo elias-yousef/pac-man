@@ -8,6 +8,7 @@ from instruction import InstructionsScreen
 from Characters import Game
 from screen import EndScreen
 from pause import pause
+
 class App:
     def __init__(self, config):
 
@@ -15,7 +16,7 @@ class App:
         self.running = True
         self.end_screen = None
         self.screen = pygame.display.set_mode(
-            (800, 600),
+            (600, 660),
             pygame.RESIZABLE
         )
         pygame.display.set_caption("Pac-Man")

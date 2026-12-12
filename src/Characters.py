@@ -8,7 +8,6 @@ from mazegenerator import MazeGenerator
 
 BASE_DIR = Path(__file__).resolve().parent.parent / "images"
 
-# Direction bits (same bits the maze uses for its walls)
 NORTH, EAST, SOUTH, WEST = 1, 2, 4, 8
 DIRECTION_VECTORS = {
     NORTH: (0, -1),
@@ -23,8 +22,8 @@ KEY_TO_DIRECTION = {
     pygame.K_d: EAST, pygame.K_RIGHT: EAST,
     pygame.K_a: WEST, pygame.K_LEFT: WEST,
 }
-SPEED = 2  # pixels per frame (must divide TILE_SIZE)
 
+SPEED = 2
 
 def open_directions(maze_arr, col, row, row_size, col_size) -> list[int]:
     """Return the directions you can leave tile (col, row) through."""
@@ -63,10 +62,6 @@ class Ghosts:
         BASE_DIR / f"ghost{ghost_num + 1:02d}.png",
         (TILE_SIZE, TILE_SIZE),
         )
-        #image = pygame.image.load(
-         #   str(BASE_DIR / f"ghost{ghost_num + 1:02d}.png")
-        #).convert_alpha()
-       # self.image = pygame.transform.scale(image, (TILE_SIZE, TILE_SIZE))
 
     def reset(self) -> None:
         self.col = self.start_col
@@ -129,15 +124,13 @@ class Pacman:
         self.PLAYER_Y = self.start_row * TILE_SIZE
         self.current_col = self.start_col
         self.current_row = self.start_row
-        self.next_direction = None      # remembered key press
-        self.current_direction = None   # NORTH/EAST/SOUTH/WEST or None
+        self.next_direction = None
+        self.current_direction = None 
         self.allowed = []
         self.image = load_sprite(
             BASE_DIR / "pacman.png",
             (TILE_SIZE, TILE_SIZE),
         )
-        #image = pygame.image.load(str(BASE_DIR / "pacman.png")).convert_alpha()
-        #self.image = pygame.transform.scale(image, (TILE_SIZE, TILE_SIZE))
 
     def draw_pac(self, surface) -> None:
         surface.blit(self.image, (self.PLAYER_X, self.PLAYER_Y))
@@ -181,8 +174,8 @@ class Game:
         self.pacgum_points = config["points_per_pacgum"]
         self.level_max_time = config["level_max_time"]
         self.seed = config["seed"]
-        self.pacgum = 40
         self.super_gums = 4
+        self.pacgum = 40
         self.score = 0
         self.level = 1
         self.max_level = 10
@@ -193,9 +186,9 @@ class Game:
         self.TILE_SIZE = 40
         self.GAME_WIDTH = self.TILE_SIZE * self.row_size
         self.GAME_HEIGHT = self.TILE_SIZE * self.col_size
+        self.gum_cell = []
 
-        # The App owns the display window.
-        # Game only creates its internal board.
+
         self.board = pygame.Surface((self.GAME_WIDTH, self.GAME_HEIGHT))
         self.maze_arr = MazeGenerator(
             (self.row_size, self.col_size), seed=self.seed).maze
@@ -209,15 +202,14 @@ class Game:
         self.highscores.load_scores()
 
         self.load_maze_images()
-        self.supergum_image = load_sprite(BASE_DIR / "pacgums.png", (32, 32))
-        #strawberry = pygame.image.load(
-         #   str(BASE_DIR / "pacgum.png")).convert_alpha()
-        #self.supergum_image = pygame.transform.scale(strawberry, (30, 30))
+        self.gums_pos()
+        self.supergum_image = load_sprite(BASE_DIR / "supergums.png", (32, 32))
+        self.pacgums_image = load_sprite(BASE_DIR / "pacgum.png", (32, 32))
 
         self.clock = pygame.time.Clock()
         self.start_time = pygame.time.get_ticks()
 
-    # ---------- setup helpers ----------
+
     def make_ghosts(self) -> list:
         args = (self.TILE_SIZE, self.maze_arr, self.row_size, self.col_size)
         last_col, last_row = self.row_size - 1, self.col_size - 1
@@ -247,16 +239,28 @@ class Game:
             ghost.maze_arr = self.maze_arr
         self.reset_positions()
 
+    def gums_pos(self) -> None:
+        self.pacgum = 0
+        bad_places = [(0, 0), (0, 560), (560, 0), (560, 560), (320, 240), (400, 320)]
+        for row_index, row in enumerate(self.maze_arr):
+            for col_index, cell_value in enumerate(row):
+                if cell_value not in [7, 11, 13, 14, 15]:
+                    self.gum_cell.append((col_index * self.TILE_SIZE, row_index * self.TILE_SIZE))
+                    self.pacgum += 1
+        for point in bad_places:
+            self.gum_cell.remove(point)
+        self.pacgum -= 6
+
     def reset_positions(self) -> None:
         self.pacman.reset_position()
         for ghost in self.ghosts:
             ghost.reset()
 
-    # ---------- game logic ----------
     def check_level_completion(self) -> None:
         if self.pacgum == 0 and self.super_gums == 0:
             if self.level < self.max_level:
                 self.level += 1
+                self.gums_pos()
                 self.generate_maze()
             else:
                 self.won = True
@@ -267,7 +271,6 @@ class Game:
 
         now = pygame.time.get_ticks()
 
-        # Prevent repeated collisions for 1.5 seconds
         if now < self.invulnerable_until:
             return
 
@@ -277,22 +280,19 @@ class Game:
 
             if (dx ** 2 + dy ** 2) ** 0.5 < self.TILE_SIZE // 2:
                 self.pacman.lives -= 1
-
                 self.reset_positions()
-
                 self.invulnerable_until = now + 1500
                 return
+
     def update(self) -> None:
         elapsed = (pygame.time.get_ticks() - self.start_time) // 1000
         self.remaining_time = max(0, self.level_max_time - elapsed)
-
         self.check_level_completion()
         self.pacman.update_physics(self.maze_arr)
         for ghost in self.ghosts:
             ghost.update(self.pacman.current_col, self.pacman.current_row)
         self.check_ghost_collisions()
 
-    # ---------- drawing ----------
     def draw_maze(self) -> None:
         for row_index, row in enumerate(self.maze_arr):
             for col_index, cell_value in enumerate(row):
@@ -302,16 +302,36 @@ class Game:
                         (col_index * self.TILE_SIZE,
                          row_index * self.TILE_SIZE))
 
-    def draw_gums(self) -> None:
+    def draw_supergums(self) -> None:
         w, h = self.GAME_WIDTH, self.GAME_HEIGHT
-        for pos in [(6, 6), (w - 38, 6), (6, h - 38), (w - 38, h - 38)]:
+        super_gums_pos = [(6, 6), (w - 38, 6), (6, h - 38), (w - 38, h - 38)]
+        for pos in super_gums_pos:
             self.board.blit(self.supergum_image, pos)
+        x = self.pacman.PLAYER_X
+        y = self.pacman.PLAYER_Y 
+        if self.super_gums >= 0:
+            if (x, y) in super_gums_pos:
+                super_gums_pos.remove((x, y))
+                self.score += 50
+
+    def draw_eat_pacgums(self) -> None:
+        for pos in self.gum_cell:
+            x, y = pos
+            self.board.blit(self.pacgums_image, (x + 4, y + 4))
+        x = self.pacman.PLAYER_X
+        y = self.pacman.PLAYER_Y 
+        if self.pacgum >= 0:
+            if (x, y) in self.gum_cell:
+                self.score += 10
+                self.gum_cell.remove((x, y))
+                self.pacgum = len(self.gum_cell)
 
     def draw_game(self, screen) -> None:
         screen.fill((0, 0, 0))
         self.board.fill((0, 0, 0))
         self.draw_maze()
-        self.draw_gums()
+        self.draw_eat_pacgums()
+        self.draw_supergums()
         self.pacman.draw_pac(self.board)
         for ghost in self.ghosts:
             ghost.draw_ghost(self.board)
