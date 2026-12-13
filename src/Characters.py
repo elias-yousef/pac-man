@@ -47,6 +47,7 @@ class Ghosts:
         self.start_row = y
         self.col = x
         self.row = y
+        self.mode = "chasing"
         self.col_size = col_size
         self.row_size = row_size
         self.maze_arr = maze_arr
@@ -54,14 +55,21 @@ class Ghosts:
         self.pixel_x = x * TILE_SIZE
         self.pixel_y = y * TILE_SIZE
         self.ghost = ghost_num
+        self.speed = SPEED
         self.current_direction = None
-        self.mode = "chasing"
+        self.timer = -1
         self.allowed = []
         self.distance = 0
         self.image = load_sprite(
         BASE_DIR / f"ghost{ghost_num + 1:02d}.png",
         (TILE_SIZE, TILE_SIZE),
         )
+
+    def set_mode(self, mode, time) -> None:
+        self.mode = mode
+        if self.mode == "eaten":
+            self.timer = time + 5000
+        return self.mode
 
     def reset(self) -> None:
         self.col = self.start_col
@@ -71,7 +79,9 @@ class Ghosts:
         self.current_direction = None
 
     def draw_ghost(self, surface) -> None:
-        surface.blit(self.image, (self.pixel_x, self.pixel_y))
+        if self.mode != "eaten":
+            surface.blit(self.image, (self.pixel_x, self.pixel_y))
+
 
     def choose_direction(self, player_col: int, player_row: int) -> None:
         """Pick a direction. Only called when exactly on a tile."""
@@ -82,7 +92,7 @@ class Ghosts:
         opposite = OPPOSITE.get(self.current_direction)
         candidates = [d for d in self.allowed if d != opposite] or self.allowed
 
-        if self.distance > chase_range:
+        if self.distance > chase_range and self.mode == "chasing":
             self.current_direction = random.choice(candidates)
         else:
             best = {}
@@ -90,7 +100,10 @@ class Ghosts:
                 dc, dr = DIRECTION_VECTORS[d]
                 best[d] = (abs(self.col + dc - player_col)
                            + abs(self.row + dr - player_row))
-            self.current_direction = min(best, key=best.get)
+            if self.mode == "chasing":
+                self.current_direction = min(best, key=best.get)
+            elif self.mode == "edible":
+                self.current_direction = max(best, key=best.get)
 
     def update(self, player_col: int, player_row: int) -> None:
         self.col = self.pixel_x // self.TILE_SIZE
@@ -104,11 +117,14 @@ class Ghosts:
                 self.maze_arr, self.col, self.row,
                 self.row_size, self.col_size)
             self.choose_direction(player_col, player_row)
-
-        if self.mode == "chasing" and self.current_direction is not None:
+            if self.mode == "chasing":
+                self.speed = 2
+            else:
+                self.speed = 1
+        if self.current_direction is not None:
             dc, dr = DIRECTION_VECTORS[self.current_direction]
-            self.pixel_x += dc * SPEED
-            self.pixel_y += dr * SPEED
+            self.pixel_x += dc * self.speed
+            self.pixel_y += dr * self.speed
 
 
 class Pacman:
@@ -172,13 +188,15 @@ class Game:
         self.lives = config["lives"]
         self.pacgum_points = config["points_per_pacgum"]
         self.level_max_time = config["level_max_time"]
+        self.point_per_ghost = config["points_per_ghost"]
+        self.point_per_supergum = config["points_per_super_pacgum"]
         self.seed = config["seed"]
-        self.super_gums = 4
-        self.pacgum = 40
         self.score = 0
         self.level = 1
         self.max_level = 10
         self.remaining_time = self.level_max_time
+        self.power_until = -1
+        # self.got_eaten_time = -1
         self.won = False
         self.row_size = config["levels"]["width"]
         self.col_size = config["levels"]["height"]
@@ -204,8 +222,8 @@ class Game:
         self.supergum_image = load_sprite(BASE_DIR / "supergums.png", (32, 32))
         self.pacgums_image = load_sprite(BASE_DIR / "pacgum.png", (32, 32))
 
-        self.clock = pygame.time.Clock()
         self.start_time = pygame.time.get_ticks()
+        self.now = pygame.time.get_ticks()
 
     def make_ghosts(self) -> list:
         args = (self.TILE_SIZE, self.maze_arr, self.row_size, self.col_size)
@@ -254,38 +272,62 @@ class Game:
             ghost.reset()
 
     def check_level_completion(self) -> None:
+        if not self.pacgum and not self.super_gums:
+            return
         if self.pacgum == 0 and self.super_gums == 0:
             self.super_gums = 4
             self.super_gums_pos = [(0, 0), (560, 0), (0, 560), (560, 560)]
-            if self.level <= self.max_level:
+            if self.level == self.max_level:
+                self.won = True
+            elif self.level < self.max_level:
                 self.level += 1
                 self.gums_pos()
                 self.generate_maze()
-            else:
-                self.won = True
+                self.remaining_time = self.level_max_time
+                self.start_time = pygame.time.get_ticks()
+                self.power_until = -1
+                self.invulnerable_until = 0
+                self.now = 0
+                for ghost in self.ghosts:
+                    ghost.set_mode("chasing", self.now)
 
     def check_ghost_collisions(self) -> None:
         if self.pacman.lives <= 0:
             return
-        now = pygame.time.get_ticks()
-        if now < self.invulnerable_until:
+        if self.now < self.invulnerable_until:
             return
         for ghost in self.ghosts:
             dx = self.pacman.PLAYER_X - ghost.pixel_x
             dy = self.pacman.PLAYER_Y - ghost.pixel_y
+
             if (dx ** 2 + dy ** 2) ** 0.5 < self.TILE_SIZE // 2:
-                self.pacman.lives -= 1
-                self.reset_positions()
-                self.invulnerable_until = now + 1500
-                return
+                if ghost.mode == "chasing":
+                    self.pacman.lives -= 1
+                    self.reset_positions()
+                    self.invulnerable_until = self.now + 1500
+                    return
+                elif ghost.mode == "edible":
+                    self.score += self.point_per_ghost
+                    ghost.set_mode("eaten", self.now)
+
 
     def update(self) -> None:
+        self.now = pygame.time.get_ticks() - self.start_time
         elapsed = (pygame.time.get_ticks() - self.start_time) // 1000
         self.remaining_time = max(0, self.level_max_time - elapsed)
         self.check_level_completion()
         self.pacman.update_physics(self.maze_arr)
         self.collect_pacgums_and_supergum()
         for ghost in self.ghosts:
+            if ghost.mode == "eaten":
+                if self.now <= ghost.timer:
+                    continue
+                else:
+                    ghost.reset()
+            if self.now < self.power_until:
+                ghost.mode = "edible"
+            else:
+                ghost.mode = "chasing"
             ghost.update(self.pacman.current_col, self.pacman.current_row)
         self.check_ghost_collisions()
 
@@ -311,13 +353,14 @@ class Game:
         x = self.pacman.PLAYER_X
         y = self.pacman.PLAYER_Y 
         if (x, y) in self.gum_cell:
-            self.score += 10
+            self.score += self.pacgum_points
             self.gum_cell.remove((x, y))
             self.pacgum = len(self.gum_cell)
         if (x, y) in self.super_gums_pos:
-            self.score += 50
+            self.score += self.point_per_supergum
             self.super_gums_pos.remove((x, y))
             self.super_gums = len(self.super_gums_pos)
+            self.power_until = self.now + 8000
 
     def draw_game(self, screen) -> None:
         screen.fill((0, 0, 0))

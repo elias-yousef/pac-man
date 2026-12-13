@@ -1,5 +1,9 @@
 [
     {
+        "name": "elias",
+        "score": 72710
+    },
+    {
         "name": "Ahmad",
         "score": 9850
     },
@@ -34,9 +38,5 @@
     {
         "name": "Maya",
         "score": 1640
-    },
-    {
-        "name": "elias",
-        "score": 1510
     }
 ]
