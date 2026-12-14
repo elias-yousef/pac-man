@@ -272,8 +272,6 @@ class Game:
             ghost.reset()
 
     def check_level_completion(self) -> None:
-        if not self.pacgum and not self.super_gums:
-            return
         if self.pacgum == 0 and self.super_gums == 0:
             self.super_gums = 4
             self.super_gums_pos = [(0, 0), (560, 0), (0, 560), (560, 560)]
