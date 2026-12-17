@@ -90,8 +90,17 @@ class App:
                     self.change_state(result)
             elif self.state == "game":
                 if event.type == pygame.KEYDOWN:
-
-                    if event.key == pygame.K_ESCAPE:
+                    if event.key == pygame.K_F1:
+                        self.game.CHEAT_MODE = not self.game.CHEAT_MODE
+                        print(self.game.CHEAT_MODE)
+                    if event.key == pygame.K_F2 and self.game.CHEAT_MODE:
+                        self.game.INVINCIBIL = not self.game.INVINCIBIL
+                        print(self.game.INVINCIBIL)
+                    elif event.key == pygame.K_F3 and self.game.CHEAT_MODE:
+                        self.game.SKIP_LEVEL = True
+                    elif event.key == pygame.K_F4 and self.game.CHEAT_MODE:
+                        self.game.BOOST = not self.game.BOOST
+                    elif event.key == pygame.K_ESCAPE:
                         self.game.draw_game(self.screen)
                         pygame.display.flip()
 

@@ -138,6 +138,8 @@ class Pacman:
         self.start_row = (col_size // 2) + 2
         self.PLAYER_X = self.start_col * TILE_SIZE
         self.PLAYER_Y = self.start_row * TILE_SIZE
+        self.speed = SPEED
+        self.boost_avtive = False
         self.current_col = self.start_col
         self.current_row = self.start_row
         self.next_direction = None
@@ -172,11 +174,15 @@ class Pacman:
                 self.current_direction = wanted
             elif self.current_direction not in self.allowed:
                 self.current_direction = None
-
+            
         if self.current_direction is not None:
+            if self.boost_avtive:
+                self.speed = SPEED * 2
+            else:
+                self.speed = SPEED
             dc, dr = DIRECTION_VECTORS[self.current_direction]
-            self.PLAYER_X += dc * SPEED
-            self.PLAYER_Y += dr * SPEED
+            self.PLAYER_X += dc * self.speed
+            self.PLAYER_Y += dr * self.speed
 
 class Game:
     HUD_HEIGHT = 60
@@ -184,6 +190,12 @@ class Game:
     def __init__(self, config: dict) -> None:
         self.config = config
         self.running = True
+
+        self.CHEAT_MODE = False
+        self.INVINCIBIL = False
+        self.SKIP_LEVEL = False
+        self.BOOST = False
+
         self.invulnerable_until = 0
         self.lives = config["lives"]
         self.pacgum_points = config["points_per_pacgum"]
@@ -196,7 +208,6 @@ class Game:
         self.max_level = 10
         self.remaining_time = self.level_max_time
         self.power_until = -1
-        # self.got_eaten_time = -1
         self.won = False
         self.row_size = config["levels"]["width"]
         self.col_size = config["levels"]["height"]
@@ -272,7 +283,8 @@ class Game:
             ghost.reset()
 
     def check_level_completion(self) -> None:
-        if self.pacgum == 0 and self.super_gums == 0:
+        if (self.pacgum == 0 and self.super_gums == 0) or self.SKIP_LEVEL:
+            self.SKIP_LEVEL = not self.SKIP_LEVEL
             self.super_gums = 4
             self.super_gums_pos = [(0, 0), (560, 0), (0, 560), (560, 560)]
             if self.level == self.max_level:
@@ -299,7 +311,7 @@ class Game:
             dy = self.pacman.PLAYER_Y - ghost.pixel_y
 
             if (dx ** 2 + dy ** 2) ** 0.5 < self.TILE_SIZE // 2:
-                if ghost.mode == "chasing":
+                if ghost.mode == "chasing" and not self.INVINCIBIL:
                     self.pacman.lives -= 1
                     self.reset_positions()
                     self.invulnerable_until = self.now + 1500
@@ -310,6 +322,10 @@ class Game:
 
 
     def update(self) -> None:
+        if self.BOOST:
+            self.pacman.boost_avtive = True
+        if not self.BOOST:
+            self.pacman.boost_avtive = False
         self.now = pygame.time.get_ticks() - self.start_time
         elapsed = (pygame.time.get_ticks() - self.start_time) // 1000
         self.remaining_time = max(0, self.level_max_time - elapsed)
